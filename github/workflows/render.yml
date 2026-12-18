@@ -1,0 +1,28 @@
+name: Render Blender
+on:
+  workflow_dispatch:
+  push:
+    paths: ["scene.py", ".github/workflows/render.yml"]
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Blender 5.2.6 LTS
+        run: |
+          wget -q https://mirrors.ocf.berkeley.edu/blender/release/Blender5.2/blender-5.2.6-linux-x64.tar.xz
+          tar -xf blender-5.2.6-linux-x64.tar.xz
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Render frames (CPU 4 core)
+        run: ./blender-5.2.6-linux-x64/blender -b --python scene.py
+      - name: Make MP4
+        run: |
+          ls frames | wc -l
+          ffmpeg -y -v error -framerate 30 -i frames/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart bola-benang-3d-github.mp4
+          ls -lh bola-benang-3d-github.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-3d
+          path: bola-benang-3d-github.mp4
+      
